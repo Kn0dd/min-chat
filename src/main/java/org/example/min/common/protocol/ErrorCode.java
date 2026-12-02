@@ -1,0 +1,12 @@
+package org.example.min.common.protocol;
+
+public enum ErrorCode {
+    INVALID_REQUEST,
+    NOT_IMPLEMENTED,
+    USERNAME_TAKEN,
+    INVALID_CREDENTIALS,
+    AUTHENTICATION_FAILED,
+    ALREADY_AUTHENTICATED,
+    NOT_AUTHENTICATED,
+    SERVER_ERROR
+}
