@@ -3,7 +3,6 @@ package org.example.min.client.ui;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.example.min.client.net.TcpChatClient;
 import org.example.min.common.protocol.ServerResponse;
@@ -21,7 +20,9 @@ public final class ChatClientApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
-        client = new TcpChatClient("localhost", 5050);
+        String host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "localhost");
+        int port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "5050"));
+        client = new TcpChatClient(host, port);
         FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("login-view.fxml"));
         Parent loginRoot = loader.load();
         loginController = loader.getController();

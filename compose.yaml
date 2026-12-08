@@ -1,0 +1,13 @@
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "60000:5050"
+    volumes:
+      - chat-data:/app/data
+      - chat-logs:/app/logs
+
+volumes:
+  chat-data:
+  chat-logs:
