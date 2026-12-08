@@ -30,7 +30,8 @@ final class ClientConnection implements Runnable {
     private final ChatRoom chatRoom;
     private final Object writeLock = new Object();
     private BufferedWriter writer;
-    private String authenticatedUsername;
+    private String authenticatedLogin;
+    private String displayNickname;
 
     ClientConnection(Socket socket, ObjectMapper objectMapper, AuthenticationService authenticationService,
                      ChatRoom chatRoom) {
@@ -55,8 +56,8 @@ final class ClientConnection implements Runnable {
             LOGGER.error("Socket I/O failed for a client connection", exception);
         } finally {
             chatRoom.leave(this);
-            if (authenticatedUsername != null) {
-                ACTION_LOGGER.info("User disconnected: {}", authenticatedUsername);
+            if (authenticatedLogin != null) {
+                ACTION_LOGGER.info("User disconnected: {}", authenticatedLogin);
             }
         }
     }
@@ -109,13 +110,13 @@ final class ClientConnection implements Runnable {
     }
 
     private ServerResponse authenticate(ClientRequest request) throws StorageException {
-        if (authenticatedUsername != null) {
+        if (authenticatedLogin != null) {
             return ServerResponse.error(ErrorCode.ALREADY_AUTHENTICATED, "This connection is already authenticated");
         }
         AuthenticationResult result;
         try {
             result = request.type() == MessageType.REGISTER
-                    ? authenticationService.register(request.username(), request.password())
+                    ? authenticationService.register(request.username(), request.password(), request.nickname())
                     : authenticationService.login(request.username(), request.password());
         } catch (AuthenticationException exception) {
             ACTION_LOGGER.info("Authentication attempt failed");
@@ -123,27 +124,34 @@ final class ClientConnection implements Runnable {
                     exception.errorCode());
         }
 
-        authenticatedUsername = result.username();
-        int userCount = chatRoom.join(this);
-        if (request.type() == MessageType.REGISTER) {
-            ACTION_LOGGER.info("User registered: {}", authenticatedUsername);
-        } else {
-            ACTION_LOGGER.info("User authenticated: {}", authenticatedUsername);
+        var userCount = chatRoom.joinIfAbsent(this, result.login());
+        if (userCount.isEmpty()) {
+            ACTION_LOGGER.info("Rejected duplicate session for {}", result.login());
+            return ServerResponse.error(ErrorCode.SESSION_ALREADY_ACTIVE,
+                    "This account is already connected");
         }
-        return new ServerResponse(MessageType.AUTH_RESULT, true, authenticatedUsername,
-                result.message(), userCount, null);
+
+        authenticatedLogin = result.login();
+        displayNickname = result.nickname();
+        if (request.type() == MessageType.REGISTER) {
+            ACTION_LOGGER.info("User registered: {} as {}", authenticatedLogin, displayNickname);
+        } else {
+            ACTION_LOGGER.info("User authenticated: {} as {}", authenticatedLogin, displayNickname);
+        }
+        return new ServerResponse(MessageType.AUTH_RESULT, true, displayNickname,
+                result.message(), userCount.getAsInt(), null);
     }
 
     private ServerResponse sendChatMessage(ClientRequest request) {
-        if (authenticatedUsername == null) {
+        if (authenticatedLogin == null) {
             return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Sign in before sending chat messages");
         }
         if (request.content() == null || request.content().isBlank() || request.content().length() > 2000) {
             return ServerResponse.error(ErrorCode.INVALID_REQUEST, "Message must contain between 1 and 2000 characters");
         }
 
-        chatRoom.broadcastMessage(authenticatedUsername, request.content().strip());
-        ACTION_LOGGER.info("Chat message sent by {}", authenticatedUsername);
+        chatRoom.broadcastMessage(displayNickname, request.content().strip());
+        ACTION_LOGGER.info("Chat message sent by {}", displayNickname);
         return null;
     }
 }

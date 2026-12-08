@@ -11,8 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 public final class AuthenticationService {
-    private static final int MIN_USERNAME_LENGTH = 3;
-    private static final int MAX_USERNAME_LENGTH = 32;
+    private static final int MIN_NAME_LENGTH = 3;
+    private static final int MAX_NAME_LENGTH = 32;
     private static final int MAX_BCRYPT_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
@@ -22,39 +22,54 @@ public final class AuthenticationService {
         this.userRepository = userRepository;
     }
 
-    public AuthenticationResult register(String username, String password)
+    public AuthenticationResult register(String login, String password, String nickname)
             throws AuthenticationException, StorageException {
-        String normalizedUsername = normalizeUsername(username);
-        validateCredentials(normalizedUsername, password);
+        String normalizedLogin = normalize(login);
+        String normalizedNickname = normalize(nickname);
+        validateName(normalizedLogin, "Login");
+        validateName(normalizedNickname, "Nickname");
+        validatePassword(password);
+
+        if (userRepository.loginExists(normalizedLogin)) {
+            throw new AuthenticationException(ErrorCode.USERNAME_TAKEN, "That login is already registered");
+        }
+        if (userRepository.nicknameExists(normalizedNickname)) {
+            throw new AuthenticationException(ErrorCode.NICKNAME_TAKEN, "That nickname is already taken");
+        }
 
         String passwordHash = passwordEncoder.encode(password);
-        if (!userRepository.createUser(normalizedUsername, passwordHash)) {
-            throw new AuthenticationException(ErrorCode.USERNAME_TAKEN, "That username is already registered");
+        if (!userRepository.createUser(normalizedLogin, normalizedNickname, passwordHash)) {
+            throw new AuthenticationException(ErrorCode.SERVER_ERROR, "Could not create the account");
         }
-        return AuthenticationResult.success(normalizedUsername, "Registration successful");
+        return AuthenticationResult.success(normalizedLogin, normalizedNickname, "Registration successful");
     }
 
-    public AuthenticationResult login(String username, String password)
+    public AuthenticationResult login(String login, String password)
             throws AuthenticationException, StorageException {
-        String normalizedUsername = normalizeUsername(username);
+        String normalizedLogin = normalize(login);
         try {
-            validateCredentials(normalizedUsername, password);
+            validateName(normalizedLogin, "Login");
+            validatePassword(password);
         } catch (AuthenticationException exception) {
-            throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS, "Invalid username or password");
+            throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS, "Invalid login or password");
         }
 
-        Optional<String> passwordHash = userRepository.findPasswordHash(normalizedUsername);
-        if (passwordHash.isEmpty() || !passwordEncoder.matches(password, passwordHash.get())) {
-            throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS, "Invalid username or password");
+        Optional<UserRepository.StoredUser> storedUser = userRepository.findByLogin(normalizedLogin);
+        if (storedUser.isEmpty() || !passwordEncoder.matches(password, storedUser.get().passwordHash())) {
+            throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS, "Invalid login or password");
         }
-        return AuthenticationResult.success(normalizedUsername, "Login successful");
+        UserRepository.StoredUser user = storedUser.get();
+        return AuthenticationResult.success(user.login(), user.nickname(), "Login successful");
     }
 
-    private static void validateCredentials(String username, String password) throws AuthenticationException {
-        if (username == null || username.length() < MIN_USERNAME_LENGTH || username.length() > MAX_USERNAME_LENGTH) {
+    private static void validateName(String value, String fieldName) throws AuthenticationException {
+        if (value == null || value.length() < MIN_NAME_LENGTH || value.length() > MAX_NAME_LENGTH) {
             throw new AuthenticationException(ErrorCode.INVALID_REQUEST,
-                    "Username must contain between 3 and 32 characters");
+                    fieldName + " must contain between 3 and 32 characters");
         }
+    }
+
+    private static void validatePassword(String password) throws AuthenticationException {
         if (password == null || password.isBlank()) {
             throw new AuthenticationException(ErrorCode.INVALID_REQUEST, "Password must not be empty");
         }
@@ -63,7 +78,7 @@ public final class AuthenticationService {
         }
     }
 
-    private static String normalizeUsername(String username) {
-        return username == null ? null : username.trim();
+    private static String normalize(String value) {
+        return value == null ? null : value.trim();
     }
 }

@@ -4,6 +4,7 @@ public record ClientRequest(
         MessageType type,
         String username,
         String password,
-        String content
+        String content,
+        String nickname
 ) {
 }

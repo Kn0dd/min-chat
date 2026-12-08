@@ -8,16 +8,18 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12.0" xmlns:fx="http://javafx.com/fxml"
+<VBox spacing="12.0" styleClass="screen" xmlns:fx="http://javafx.com/fxml"
       fx:controller="org.example.min.client.ui.ChatController">
     <padding>
         <Insets bottom="16.0" left="16.0" right="16.0" top="16.0"/>
     </padding>
-    <Label fx:id="participantCountLabel" text="Connected users: 0"/>
+    <HBox styleClass="chat-header">
+        <Label fx:id="participantCountLabel" styleClass="chat-header-label" text="Connected users: 0"/>
+    </HBox>
     <ListView fx:id="messagesList" VBox.vgrow="ALWAYS"/>
     <HBox spacing="8.0">
         <TextField fx:id="messageField" promptText="Write a message" HBox.hgrow="ALWAYS"/>
-        <Button text="Send" onAction="#onSendMessage"/>
+        <Button text="Send" styleClass="action-button" onAction="#onSendMessage"/>
     </HBox>
     <Label fx:id="statusLabel" wrapText="true"/>
 </VBox>

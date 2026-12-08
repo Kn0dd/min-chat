@@ -16,30 +16,33 @@ public final class ChatClientApplication extends Application {
     private TcpChatClient client;
     private Stage stage;
     private Parent chatRoot;
+    private WindowFrame windowFrame;
 
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
         client = new TcpChatClient("localhost", 5050);
         FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("login-view.fxml"));
-        Scene scene = new Scene(loader.load(), 420, 300);
+        Parent loginRoot = loader.load();
         loginController = loader.getController();
         loginController.setClient(client);
+        loginController.setHostStage(stage);
         loginController.setAuthenticatedHandler(this::showChat);
 
         FXMLLoader chatLoader = new FXMLLoader(ChatClientApplication.class.getResource("chat-view.fxml"));
         chatRoot = chatLoader.load();
         chatController = chatLoader.getController();
 
+        windowFrame = new WindowFrame(stage);
         stage.setTitle("MIN Chat - Sign in");
-        stage.setScene(scene);
+        stage.setScene(windowFrame.createScene(loginRoot, 420, 300));
         stage.show();
     }
 
     private void showChat(ServerResponse authenticationResponse) {
         chatController.start(client, authenticationResponse);
         stage.setTitle("MIN Chat - " + authenticationResponse.username());
-        stage.setScene(new Scene(chatRoot, 640, 480));
+        windowFrame.showContent(chatRoot, 640, 480);
     }
 
     @Override

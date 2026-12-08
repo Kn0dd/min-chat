@@ -1,0 +1,127 @@
+.window-root {
+    -fx-background-image: url("background.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+    -fx-font-family: "Segoe UI", "Arial";
+}
+
+.title-bar, .chat-header {
+    -fx-background-color: linear-gradient(to right, rgba(127, 0, 0, 0.72), rgba(198, 40, 40, 0.58) 62%, rgba(229, 57, 53, 0.42) 82%, rgba(255, 193, 7, 0.38));
+    -fx-padding: 5 8 5 10;
+    -fx-alignment: CENTER_LEFT;
+    -fx-min-height: 29px;
+    -fx-pref-height: 29px;
+    -fx-max-height: 29px;
+}
+
+.title-bar-label, .chat-header-label, .label {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 6, 0, 0, 1);
+}
+
+.window-button, .action-button {
+    -fx-background-insets: 0;
+    -fx-background-color: rgba(255, 255, 255, 0.38);
+    -fx-border-color: rgba(255, 255, 255, 0.45);
+    -fx-border-width: 1;
+    -fx-padding: 0;
+    -fx-text-fill: rgba(80, 10, 10, 0.9);
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.window-button {
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-min-width: 19px;
+    -fx-min-height: 19px;
+    -fx-max-width: 19px;
+    -fx-max-height: 19px;
+    -fx-font-size: 10px;
+}
+
+.action-button {
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-min-width: 108px;
+    -fx-min-height: 20px;
+    -fx-padding: 6 18;
+    -fx-background-color: rgba(198, 40, 40, 0.55);
+    -fx-border-color: rgba(255, 235, 59, 0.45);
+    -fx-text-fill: white;
+}
+
+.window-button:hover, .action-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.62);
+}
+
+.action-button:hover {
+    -fx-background-color: rgba(198, 40, 40, 0.78);
+}
+
+.window-button:pressed, .action-button:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.28);
+}
+
+.action-button:pressed {
+    -fx-background-color: rgba(127, 0, 0, 0.7);
+}
+
+.window-button.close:hover {
+    -fx-background-color: rgba(183, 28, 28, 0.72);
+    -fx-text-fill: white;
+}
+
+.register-link {
+    -fx-text-fill: #ffeb3b;
+    -fx-underline: true;
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+    -fx-padding: 2 0 0 0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.register-link:hover, .register-link:focused {
+    -fx-text-fill: white;
+}
+
+.register-link:visited {
+    -fx-text-fill: #ffeb3b;
+}
+
+.screen {
+    -fx-background-color: transparent;
+}
+
+.text-field, .password-field {
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-background-color: rgba(20, 0, 0, 0.42);
+    -fx-border-color: rgba(255, 255, 255, 0.28);
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: rgba(255, 255, 255, 0.65);
+}
+
+.list-view {
+    -fx-background-radius: 12;
+    -fx-background-color: rgba(20, 0, 0, 0.38);
+    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-border-radius: 12;
+    -fx-control-inner-background: transparent;
+    -fx-background-insets: 0;
+}
+
+.list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+}
+
+.list-view .list-cell:filled:selected, .list-view .list-cell:filled:selected:hover {
+    -fx-background-color: rgba(198, 40, 40, 0.45);
+}

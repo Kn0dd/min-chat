@@ -30,25 +30,52 @@ public final class UserRepository {
         }
     }
 
-    public boolean createUser(String username, String passwordHash) throws StorageException {
-        String sql = "INSERT OR IGNORE INTO users (username, password_hash) VALUES (?, ?)";
+    public boolean loginExists(String login) throws StorageException {
+        return exists("SELECT 1 FROM users WHERE login = ? COLLATE NOCASE", login);
+    }
+
+    public boolean nicknameExists(String nickname) throws StorageException {
+        return exists("SELECT 1 FROM users WHERE nickname = ? COLLATE NOCASE", nickname);
+    }
+
+    public boolean createUser(String login, String nickname, String passwordHash) throws StorageException {
+        String sql = "INSERT INTO users (login, nickname, password_hash) VALUES (?, ?, ?)";
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, username);
-            statement.setString(2, passwordHash);
+            statement.setString(1, login);
+            statement.setString(2, nickname);
+            statement.setString(3, passwordHash);
             return statement.executeUpdate() == 1;
         } catch (SQLException exception) {
             throw new StorageException("Could not save user account", exception);
         }
     }
 
-    public Optional<String> findPasswordHash(String username) throws StorageException {
-        String sql = "SELECT password_hash FROM users WHERE username = ?";
+    public Optional<StoredUser> findByLogin(String login) throws StorageException {
+        String sql = "SELECT login, nickname, password_hash FROM users WHERE login = ? COLLATE NOCASE";
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, username);
+            statement.setString(1, login);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(resultSet.getString("password_hash")) : Optional.empty();
+                if (!resultSet.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new StoredUser(
+                        resultSet.getString("login"),
+                        resultSet.getString("nickname"),
+                        resultSet.getString("password_hash")));
+            }
+        } catch (SQLException exception) {
+            throw new StorageException("Could not read user account", exception);
+        }
+    }
+
+    private boolean exists(String sql, String value) throws StorageException {
+        try (Connection connection = openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, value);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
             }
         } catch (SQLException exception) {
             throw new StorageException("Could not read user account", exception);
@@ -56,17 +83,64 @@ public final class UserRepository {
     }
 
     private void initializeSchema() throws SQLException {
-        String sql = "CREATE TABLE IF NOT EXISTS users ("
-                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                + "username TEXT NOT NULL COLLATE NOCASE UNIQUE, "
-                + "password_hash TEXT NOT NULL, "
-                + "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
         try (Connection connection = openConnection(); Statement statement = connection.createStatement()) {
-            statement.execute(sql);
+            if (tableExists(connection, "users") && hasColumn(connection, "username") && !hasColumn(connection, "login")) {
+                statement.execute("""
+                        CREATE TABLE users_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        login TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                        nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                        password_hash TEXT NOT NULL,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+                        """);
+                statement.execute("""
+                        INSERT INTO users_new (login, nickname, password_hash, created_at)
+                        SELECT username, username, password_hash, created_at FROM users
+                        """);
+                statement.execute("DROP TABLE users");
+                statement.execute("ALTER TABLE users_new RENAME TO users");
+                return;
+            }
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    login TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
+                    """);
         }
+    }
+
+    private static boolean tableExists(Connection connection, String table) throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery(
+                     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '" + table + "'")) {
+            return resultSet.next();
+        }
+    }
+
+    private static boolean hasColumn(Connection connection, String column) throws SQLException {
+        try (ResultSet resultSet = connection.getMetaData().getColumns(null, null, "users", column)) {
+            if (resultSet.next()) {
+                return true;
+            }
+        }
+        try (Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery("PRAGMA table_info(users)")) {
+            while (resultSet.next()) {
+                if (column.equalsIgnoreCase(resultSet.getString("name"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private Connection openConnection() throws SQLException {
         return DriverManager.getConnection(jdbcUrl);
+    }
+
+    public record StoredUser(String login, String nickname, String passwordHash) {
     }
 }

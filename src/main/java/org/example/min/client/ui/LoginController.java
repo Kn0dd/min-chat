@@ -2,9 +2,13 @@ package org.example.min.client.ui;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import org.example.min.client.net.TcpChatClient;
 import org.example.min.common.protocol.ClientRequest;
 import org.example.min.common.protocol.MessageType;
@@ -19,6 +23,8 @@ import java.util.function.Consumer;
 public final class LoginController implements Closeable {
     private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
     private TcpChatClient client;
+    private Stage hostStage;
+    private Stage registerStage;
 
     @FXML
     private TextField usernameField;
@@ -34,7 +40,11 @@ public final class LoginController implements Closeable {
 
     void setClient(TcpChatClient client) {
         this.client = client;
-        client.setResponseHandler(this::handleResponse);
+        restoreResponseHandler();
+    }
+
+    void setHostStage(Stage hostStage) {
+        this.hostStage = hostStage;
     }
 
     public void setAuthenticatedHandler(Consumer<ServerResponse> authenticatedHandler) {
@@ -43,15 +53,42 @@ public final class LoginController implements Closeable {
 
     @FXML
     private void onLogin() {
-        authenticate(MessageType.LOGIN);
+        authenticate();
     }
 
     @FXML
     private void onRegister() {
-        authenticate(MessageType.REGISTER);
+        if (registerStage != null && registerStage.isShowing()) {
+            registerStage.requestFocus();
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("register-view.fxml"));
+            Parent registerRoot = loader.load();
+            RegisterController registerController = loader.getController();
+
+            Stage stage = new Stage();
+            registerStage = stage;
+            WindowFrame windowFrame = new WindowFrame(stage);
+            if (hostStage != null) {
+                stage.initOwner(hostStage);
+                stage.initModality(Modality.WINDOW_MODAL);
+            }
+            stage.setTitle("MIN Chat - Register");
+            stage.setScene(windowFrame.createScene(registerRoot, 420, 380));
+
+            registerController.setStage(stage);
+            registerController.setClient(client);
+            registerController.setRegisteredHandler(this::onRegistered);
+            registerController.setClosedHandler(this::restoreResponseHandler);
+            stage.show();
+        } catch (IOException exception) {
+            statusLabel.setText("Could not open the registration window");
+        }
     }
 
-    private void authenticate(MessageType type) {
+    private void authenticate() {
         if (requestInProgress) {
             return;
         }
@@ -59,13 +96,13 @@ public final class LoginController implements Closeable {
         String username = usernameField.getText();
         String password = passwordField.getText();
         if (username == null || username.isBlank() || password == null || password.isEmpty()) {
-            statusLabel.setText("Enter a username and password");
+            statusLabel.setText("Enter a login and password");
             return;
         }
 
         requestInProgress = true;
         statusLabel.setText("Connecting...");
-        ClientRequest request = new ClientRequest(type, username, password, null);
+        ClientRequest request = new ClientRequest(MessageType.LOGIN, username, password, null, null);
         networkExecutor.submit(() -> sendAuthenticationRequest(request));
     }
 
@@ -104,8 +141,23 @@ public final class LoginController implements Closeable {
         });
     }
 
+    private void onRegistered(ServerResponse response) {
+        if (authenticatedHandler != null) {
+            authenticatedHandler.accept(response);
+        }
+    }
+
+    private void restoreResponseHandler() {
+        if (client != null) {
+            client.setResponseHandler(this::handleResponse);
+        }
+    }
+
     @Override
     public void close() {
         networkExecutor.shutdownNow();
+        if (registerStage != null) {
+            registerStage.close();
+        }
     }
 }

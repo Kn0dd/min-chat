@@ -47,7 +47,7 @@ public final class ChatController implements Closeable {
         messageField.clear();
         sendExecutor.submit(() -> {
             try {
-                client.send(new ClientRequest(MessageType.CHAT_SEND, null, null, content.strip()));
+                client.send(new ClientRequest(MessageType.CHAT_SEND, null, null, content.strip(), null));
             } catch (IOException exception) {
                 Platform.runLater(() -> statusLabel.setText("Could not send the message"));
             }
