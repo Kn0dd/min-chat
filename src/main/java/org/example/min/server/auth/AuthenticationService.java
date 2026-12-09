@@ -4,6 +4,8 @@ import org.example.min.common.protocol.ErrorCode;
 import org.example.min.server.exception.AuthenticationException;
 import org.example.min.server.exception.StorageException;
 import org.example.min.server.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -11,6 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 public final class AuthenticationService {
+    public static final String ADMINISTRATOR_LOGIN = "Admin";
+    public static final String ADMINISTRATOR_NICKNAME = "Admin";
+    private static final String ADMINISTRATOR_PASSWORD = "3553";
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationService.class);
     private static final int MIN_NAME_LENGTH = 3;
     private static final int MAX_NAME_LENGTH = 32;
     private static final int MAX_BCRYPT_PASSWORD_BYTES = 72;
@@ -20,6 +26,26 @@ public final class AuthenticationService {
 
     public AuthenticationService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    public void ensureAdministrator() throws StorageException {
+        String passwordHash = passwordEncoder.encode(ADMINISTRATOR_PASSWORD);
+        Optional<UserRepository.StoredUser> existing = userRepository.findByLogin(ADMINISTRATOR_LOGIN);
+        if (existing.isPresent()) {
+            userRepository.updatePasswordHash(ADMINISTRATOR_LOGIN, passwordHash);
+            if (!ADMINISTRATOR_NICKNAME.equalsIgnoreCase(existing.get().nickname())
+                    && !userRepository.nicknameExists(ADMINISTRATOR_NICKNAME)) {
+                userRepository.updateNickname(ADMINISTRATOR_LOGIN, ADMINISTRATOR_NICKNAME);
+            }
+            return;
+        }
+        if (userRepository.nicknameExists(ADMINISTRATOR_NICKNAME)) {
+            LOGGER.warn("Administrator account was not created because the nickname Admin is already taken");
+            return;
+        }
+        if (!userRepository.createUser(ADMINISTRATOR_LOGIN, ADMINISTRATOR_NICKNAME, passwordHash)) {
+            throw new StorageException("Could not create the administrator account", null);
+        }
     }
 
     public AuthenticationResult register(String login, String password, String nickname)

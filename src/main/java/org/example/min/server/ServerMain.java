@@ -18,6 +18,7 @@ public final class ServerMain {
             ServerConfig config = ServerConfig.load();
             AuthenticationService authenticationService = new AuthenticationService(
                     new UserRepository(config.databasePath()));
+            authenticationService.ensureAdministrator();
             try (ChatServer server = new ChatServer(config, authenticationService)) {
                 Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                     try {

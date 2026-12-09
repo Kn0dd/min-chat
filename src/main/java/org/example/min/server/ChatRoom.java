@@ -1,5 +1,6 @@
 package org.example.min.server;
 
+import org.example.min.common.protocol.ErrorCode;
 import org.example.min.common.protocol.ServerResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,24 +15,53 @@ import java.util.Set;
 
 final class ChatRoom {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatRoom.class);
-    private final Map<ClientConnection, String> participants = new LinkedHashMap<>();
-    private final Set<String> onlineUsernames = new HashSet<>();
+    private final Map<ClientConnection, Participant> participants = new LinkedHashMap<>();
+    private final Set<String> onlineLogins = new HashSet<>();
 
-    synchronized OptionalInt joinIfAbsent(ClientConnection participant, String username) {
-        if (!onlineUsernames.add(username)) {
+    synchronized OptionalInt joinIfAbsent(ClientConnection participant, String login, String nickname) {
+        if (!onlineLogins.add(login)) {
             return OptionalInt.empty();
         }
-        participants.put(participant, username);
+        participants.put(participant, new Participant(login, nickname));
         broadcastUserCount(participant);
         return OptionalInt.of(participants.size());
     }
 
     synchronized void leave(ClientConnection participant) {
-        String username = participants.remove(participant);
-        if (username != null) {
-            onlineUsernames.remove(username);
+        Participant removed = participants.remove(participant);
+        if (removed != null) {
+            onlineLogins.remove(removed.login());
             broadcastUserCount(null);
         }
+    }
+
+    synchronized List<String> nicknames() {
+        return participants.values().stream().map(Participant::nickname).toList();
+    }
+
+    synchronized boolean disconnectByNickname(String nickname) {
+        ClientConnection target = null;
+        for (Map.Entry<ClientConnection, Participant> entry : participants.entrySet()) {
+            if (entry.getValue().nickname().equalsIgnoreCase(nickname)) {
+                target = entry.getKey();
+                break;
+            }
+        }
+        if (target == null) {
+            return false;
+        }
+
+        Participant removed = participants.remove(target);
+        onlineLogins.remove(removed.login());
+        broadcastUserCount(null);
+        try {
+            target.send(ServerResponse.error(ErrorCode.NOT_AUTHENTICATED,
+                    "You were disconnected by the administrator"));
+        } catch (IOException exception) {
+            LOGGER.error("Could not notify a disconnected user", exception);
+        }
+        target.closeConnection();
+        return true;
     }
 
     synchronized void broadcastMessage(String username, String content) {
@@ -46,7 +76,10 @@ final class ChatRoom {
             participant.closeConnection();
         }
         participants.clear();
-        onlineUsernames.clear();
+        onlineLogins.clear();
+    }
+
+    private record Participant(String login, String nickname) {
     }
 
     private void broadcastUserCount(ClientConnection excludedParticipant) {

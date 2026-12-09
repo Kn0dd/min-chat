@@ -38,6 +38,34 @@ public final class UserRepository {
         return exists("SELECT 1 FROM users WHERE nickname = ? COLLATE NOCASE", nickname);
     }
 
+    public void updatePasswordHash(String login, String passwordHash) throws StorageException {
+        String sql = "UPDATE users SET password_hash = ? WHERE login = ? COLLATE NOCASE";
+        try (Connection connection = openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, passwordHash);
+            statement.setString(2, login);
+            if (statement.executeUpdate() != 1) {
+                throw new StorageException("Could not update the administrator password", null);
+            }
+        } catch (SQLException exception) {
+            throw new StorageException("Could not update the administrator password", exception);
+        }
+    }
+
+    public void updateNickname(String login, String nickname) throws StorageException {
+        String sql = "UPDATE users SET nickname = ? WHERE login = ? COLLATE NOCASE";
+        try (Connection connection = openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, nickname);
+            statement.setString(2, login);
+            if (statement.executeUpdate() != 1) {
+                throw new StorageException("Could not update the administrator nickname", null);
+            }
+        } catch (SQLException exception) {
+            throw new StorageException("Could not update the administrator nickname", exception);
+        }
+    }
+
     public boolean createUser(String login, String nickname, String passwordHash) throws StorageException {
         String sql = "INSERT INTO users (login, nickname, password_hash) VALUES (?, ?, ?)";
         try (Connection connection = openConnection();

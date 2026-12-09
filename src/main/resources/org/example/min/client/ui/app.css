@@ -76,6 +76,17 @@
     -fx-text-fill: white;
 }
 
+.participant-count-link {
+    -fx-cursor: hand;
+    -fx-underline: true;
+}
+
+.action-button.kick-button {
+    -fx-min-width: 110px;
+    -fx-max-width: 110px;
+    -fx-padding: 4 8;
+}
+
 .register-link {
     -fx-text-fill: #ffeb3b;
     -fx-underline: true;

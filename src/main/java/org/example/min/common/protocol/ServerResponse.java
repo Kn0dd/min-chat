@@ -20,6 +20,10 @@ public record ServerResponse(
         return new ServerResponse(MessageType.USER_COUNT, true, null, null, userCount, null);
     }
 
+    public static ServerResponse userList(String nicknames) {
+        return new ServerResponse(MessageType.USER_LIST, true, null, nicknames, null, null);
+    }
+
     public static ServerResponse chatMessage(String username, String content) {
         return new ServerResponse(MessageType.CHAT_MESSAGE, true, username, content, null, null);
     }

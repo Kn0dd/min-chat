@@ -9,5 +9,8 @@ public enum MessageType {
     CHAT_SEND,
     CHAT_MESSAGE,
     USER_COUNT,
+    LIST_USERS,
+    USER_LIST,
+    KICK,
     ERROR
 }

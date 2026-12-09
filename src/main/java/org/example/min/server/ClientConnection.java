@@ -93,6 +93,10 @@ final class ClientConnection implements Runnable {
                 response = authenticate(request);
             } else if (request.type() == MessageType.CHAT_SEND) {
                 response = sendChatMessage(request);
+            } else if (request.type() == MessageType.LIST_USERS) {
+                response = listUsers();
+            } else if (request.type() == MessageType.KICK) {
+                response = kickUser(request);
             } else {
                 response = ServerResponse.error(ErrorCode.NOT_IMPLEMENTED, "This command is not available yet");
             }
@@ -124,7 +128,7 @@ final class ClientConnection implements Runnable {
                     exception.errorCode());
         }
 
-        var userCount = chatRoom.joinIfAbsent(this, result.login());
+        var userCount = chatRoom.joinIfAbsent(this, result.login(), result.nickname());
         if (userCount.isEmpty()) {
             ACTION_LOGGER.info("Rejected duplicate session for {}", result.login());
             return ServerResponse.error(ErrorCode.SESSION_ALREADY_ACTIVE,
@@ -153,5 +157,40 @@ final class ClientConnection implements Runnable {
         chatRoom.broadcastMessage(displayNickname, request.content().strip());
         ACTION_LOGGER.info("Chat message sent by {}", displayNickname);
         return null;
+    }
+
+    private ServerResponse listUsers() {
+        if (authenticatedLogin == null) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Sign in before viewing connected users");
+        }
+        if (!isAdministrator()) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHORIZED, "Only the administrator can view connected users");
+        }
+        return ServerResponse.userList(String.join("\u001e", chatRoom.nicknames()));
+    }
+
+    private ServerResponse kickUser(ClientRequest request) {
+        if (authenticatedLogin == null) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Sign in before disconnecting users");
+        }
+        if (!isAdministrator()) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHORIZED, "Only the administrator can disconnect users");
+        }
+        String nickname = request.content() == null ? "" : request.content().strip();
+        if (nickname.isEmpty()) {
+            return ServerResponse.error(ErrorCode.INVALID_REQUEST, "A nickname is required");
+        }
+        if (nickname.equalsIgnoreCase(displayNickname)) {
+            return ServerResponse.error(ErrorCode.INVALID_REQUEST, "You cannot disconnect yourself");
+        }
+        if (!chatRoom.disconnectByNickname(nickname)) {
+            return ServerResponse.error(ErrorCode.INVALID_REQUEST, "That user is not connected");
+        }
+        ACTION_LOGGER.info("Administrator disconnected {}", nickname);
+        return null;
+    }
+
+    private boolean isAdministrator() {
+        return AuthenticationService.ADMINISTRATOR_LOGIN.equalsIgnoreCase(authenticatedLogin);
     }
 }
