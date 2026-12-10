@@ -66,13 +66,33 @@ public final class UserRepository {
         }
     }
 
+    public void updateProfile(String login, String nickname, String avatar) throws StorageException {
+        String sql = "UPDATE users SET nickname = ?, avatar = ? WHERE login = ? COLLATE NOCASE";
+        try (Connection connection = openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, nickname);
+            statement.setString(2, avatar);
+            statement.setString(3, login);
+            if (statement.executeUpdate() != 1) {
+                throw new StorageException("Could not update the user profile", null);
+            }
+        } catch (SQLException exception) {
+            throw new StorageException("Could not update the user profile", exception);
+        }
+    }
+
     public boolean createUser(String login, String nickname, String passwordHash) throws StorageException {
-        String sql = "INSERT INTO users (login, nickname, password_hash) VALUES (?, ?, ?)";
+        return createUser(login, nickname, passwordHash, null);
+    }
+
+    public boolean createUser(String login, String nickname, String passwordHash, String avatar) throws StorageException {
+        String sql = "INSERT INTO users (login, nickname, password_hash, avatar) VALUES (?, ?, ?, ?)";
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, login);
             statement.setString(2, nickname);
             statement.setString(3, passwordHash);
+            statement.setString(4, avatar);
             return statement.executeUpdate() == 1;
         } catch (SQLException exception) {
             throw new StorageException("Could not save user account", exception);
@@ -80,7 +100,7 @@ public final class UserRepository {
     }
 
     public Optional<StoredUser> findByLogin(String login) throws StorageException {
-        String sql = "SELECT login, nickname, password_hash FROM users WHERE login = ? COLLATE NOCASE";
+        String sql = "SELECT login, nickname, password_hash, avatar FROM users WHERE login = ? COLLATE NOCASE";
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, login);
@@ -91,7 +111,8 @@ public final class UserRepository {
                 return Optional.of(new StoredUser(
                         resultSet.getString("login"),
                         resultSet.getString("nickname"),
-                        resultSet.getString("password_hash")));
+                        resultSet.getString("password_hash"),
+                        resultSet.getString("avatar")));
             }
         } catch (SQLException exception) {
             throw new StorageException("Could not read user account", exception);
@@ -119,6 +140,7 @@ public final class UserRepository {
                         login TEXT NOT NULL COLLATE NOCASE UNIQUE,
                         nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
                         password_hash TEXT NOT NULL,
+                        avatar TEXT,
                         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
                         """);
                 statement.execute("""
@@ -135,8 +157,12 @@ public final class UserRepository {
                     login TEXT NOT NULL COLLATE NOCASE UNIQUE,
                     nickname TEXT NOT NULL COLLATE NOCASE UNIQUE,
                     password_hash TEXT NOT NULL,
+                    avatar TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
                     """);
+            if (!hasColumn(connection, "avatar")) {
+                statement.execute("ALTER TABLE users ADD COLUMN avatar TEXT");
+            }
         }
     }
 
@@ -169,6 +195,6 @@ public final class UserRepository {
         return DriverManager.getConnection(jdbcUrl);
     }
 
-    public record StoredUser(String login, String nickname, String passwordHash) {
+    public record StoredUser(String login, String nickname, String passwordHash, String avatar) {
     }
 }

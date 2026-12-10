@@ -41,3 +41,6 @@ build/
 
 # App logs
 /logs/
+
+# TLS private keys and local truststores
+/certs/

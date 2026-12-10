@@ -10,9 +10,18 @@
     -fx-background-color: linear-gradient(to right, rgba(127, 0, 0, 0.72), rgba(198, 40, 40, 0.58) 62%, rgba(229, 57, 53, 0.42) 82%, rgba(255, 193, 7, 0.38));
     -fx-padding: 5 8 5 10;
     -fx-alignment: CENTER_LEFT;
+}
+
+.title-bar {
     -fx-min-height: 29px;
     -fx-pref-height: 29px;
     -fx-max-height: 29px;
+}
+
+.chat-header {
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-height: 40px;
 }
 
 .title-bar-label, .chat-header-label, .label {
@@ -63,6 +72,27 @@
     -fx-background-color: rgba(198, 40, 40, 0.78);
 }
 
+.avatar-picker-button {
+    -fx-min-width: 100px;
+    -fx-min-height: 100px;
+    -fx-pref-width: 100px;
+    -fx-pref-height: 100px;
+    -fx-max-width: 100px;
+    -fx-max-height: 100px;
+    -fx-padding: 0;
+    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-border-color: rgba(255, 255, 255, 0.62);
+    -fx-border-width: 2px;
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-cursor: hand;
+}
+
+.avatar-picker-button:hover {
+    -fx-border-color: #ffffff;
+    -fx-background-color: rgba(255, 255, 255, 0.3);
+}
+
 .window-button:pressed, .action-button:pressed {
     -fx-background-color: rgba(255, 255, 255, 0.28);
 }
@@ -79,6 +109,24 @@
 .participant-count-link {
     -fx-cursor: hand;
     -fx-underline: true;
+}
+
+.connected-users-count {
+    -fx-background-color: rgba(100, 0, 0, 0.36);
+    -fx-background-radius: 12px;
+    -fx-padding: 5 10;
+}
+
+.account-menu-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 16px;
+    -fx-border-color: transparent;
+    -fx-padding: 2 6;
+    -fx-cursor: hand;
+}
+
+.account-menu-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.22);
 }
 
 .action-button.kick-button {
@@ -119,6 +167,13 @@
     -fx-prompt-text-fill: rgba(255, 255, 255, 0.65);
 }
 
+.password-hint {
+    -fx-font-size: 10px;
+    -fx-font-weight: normal;
+    -fx-text-fill: rgba(255, 255, 255, 0.78);
+    -fx-effect: none;
+}
+
 .list-view {
     -fx-background-radius: 12;
     -fx-background-color: rgba(20, 0, 0, 0.38);
@@ -135,4 +190,22 @@
 
 .list-view .list-cell:filled:selected, .list-view .list-cell:filled:selected:hover {
     -fx-background-color: rgba(198, 40, 40, 0.45);
+}
+
+.avatar-placeholder {
+    -fx-alignment: CENTER;
+    -fx-background-color: rgba(198, 40, 40, 0.72);
+    -fx-background-radius: 50%;
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+}
+
+.chat-message-nickname {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.chat-message-content {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
 }

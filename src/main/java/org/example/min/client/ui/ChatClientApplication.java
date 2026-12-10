@@ -6,25 +6,33 @@ import javafx.scene.Parent;
 import javafx.stage.Stage;
 import org.example.min.client.net.TcpChatClient;
 import org.example.min.common.protocol.ServerResponse;
+import org.example.min.common.security.TlsContextFactory;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import javax.net.ssl.SSLContext;
 
 public final class ChatClientApplication extends Application {
     private LoginController loginController;
     private ChatController chatController;
     private TcpChatClient client;
     private Stage stage;
+    private Parent loginRoot;
     private Parent chatRoot;
     private WindowFrame windowFrame;
+    private SSLContext tlsContext;
+    private String host;
+    private int port;
 
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
-        String host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "localhost");
-        int port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "5050"));
-        client = new TcpChatClient(host, port);
+        host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "localhost");
+        port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "5050"));
+        tlsContext = loadTlsContext();
+        client = new TcpChatClient(host, port, tlsContext);
         FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("login-view.fxml"));
-        Parent loginRoot = loader.load();
+        loginRoot = loader.load();
         loginController = loader.getController();
         loginController.setClient(client);
         loginController.setHostStage(stage);
@@ -33,6 +41,8 @@ public final class ChatClientApplication extends Application {
         FXMLLoader chatLoader = new FXMLLoader(ChatClientApplication.class.getResource("chat-view.fxml"));
         chatRoot = chatLoader.load();
         chatController = chatLoader.getController();
+        chatController.setLogoutHandler(this::showLogin);
+        chatController.setNicknameChangedHandler(nickname -> stage.setTitle("MIN Chat - " + nickname));
 
         windowFrame = new WindowFrame(stage);
         stage.setTitle("MIN Chat - Sign in");
@@ -46,6 +56,16 @@ public final class ChatClientApplication extends Application {
         windowFrame.showContent(chatRoot, 640, 480);
     }
 
+    private void showLogin() {
+        if (client != null) {
+            client.close();
+        }
+        client = new TcpChatClient(host, port, tlsContext);
+        loginController.setClient(client);
+        stage.setTitle("MIN Chat - Sign in");
+        windowFrame.showContent(loginRoot, 420, 300);
+    }
+
     @Override
     public void stop() {
         if (loginController != null) {
@@ -57,5 +77,14 @@ public final class ChatClientApplication extends Application {
         if (client != null) {
             client.close();
         }
+    }
+
+    private static SSLContext loadTlsContext() throws IOException {
+        String trustStoreValue = System.getenv("CLIENT_TLS_TRUSTSTORE");
+        String trustStorePassword = System.getenv("CLIENT_TLS_TRUSTSTORE_PASSWORD");
+        Path trustStorePath = trustStoreValue == null || trustStoreValue.isBlank()
+                ? null : Path.of(trustStoreValue.trim());
+        char[] password = trustStorePassword == null ? null : trustStorePassword.toCharArray();
+        return TlsContextFactory.createClientContext(trustStorePath, password);
     }
 }

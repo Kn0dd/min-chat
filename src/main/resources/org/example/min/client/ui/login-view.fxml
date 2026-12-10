@@ -9,8 +9,8 @@
         <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
     </padding>
     <Label text="MIN Chat sign in" />
-    <TextField fx:id="usernameField" maxWidth="280.0" promptText="Login" />
-    <PasswordField fx:id="passwordField" maxWidth="280.0" promptText="Password" />
+    <TextField fx:id="usernameField" maxWidth="280.0" onAction="#onLogin" promptText="Login" />
+    <PasswordField fx:id="passwordField" maxWidth="280.0" onAction="#onLogin" promptText="Password" />
     <Button onAction="#onLogin" styleClass="action-button" text="Log in" textOverrun="WORD_ELLIPSIS" />
     <Hyperlink onAction="#onRegister" styleClass="register-link" text="Нет аккаунта? Зарегистрируйся!" />
     <Label fx:id="statusLabel" wrapText="true" />

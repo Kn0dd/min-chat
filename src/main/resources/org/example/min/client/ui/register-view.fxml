@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -14,9 +15,17 @@
         <Insets bottom="24.0" left="24.0" right="24.0" top="24.0"/>
     </padding>
     <Label text="Create an account"/>
+    <Button fx:id="avatarPickerButton" styleClass="avatar-picker-button" onAction="#onChooseAvatar"
+            accessibleText="Choose avatar">
+        <graphic>
+            <ImageView fx:id="avatarPreview" fitWidth="96.0" fitHeight="96.0" preserveRatio="true"/>
+        </graphic>
+    </Button>
     <TextField fx:id="nicknameField" promptText="Nickname" maxWidth="280.0"/>
     <TextField fx:id="loginField" promptText="Login" maxWidth="280.0"/>
     <PasswordField fx:id="passwordField" promptText="Password" maxWidth="280.0"/>
+    <Label styleClass="password-hint" maxWidth="280.0" wrapText="true"
+           text="At least 8 characters, including one uppercase and one lowercase letter"/>
     <HBox alignment="CENTER" spacing="12.0">
         <Button text="Create" styleClass="action-button" onAction="#onCreateAccount"/>
         <Button text="Cancel" styleClass="action-button" onAction="#onCancel"/>

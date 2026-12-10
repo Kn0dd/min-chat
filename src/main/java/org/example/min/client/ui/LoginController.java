@@ -76,7 +76,7 @@ public final class LoginController implements Closeable {
                 stage.initModality(Modality.WINDOW_MODAL);
             }
             stage.setTitle("MIN Chat - Register");
-            stage.setScene(windowFrame.createScene(registerRoot, 420, 380));
+            stage.setScene(windowFrame.createScene(registerRoot, 420, 440));
 
             registerController.setStage(stage);
             registerController.setClient(client);
@@ -102,7 +102,7 @@ public final class LoginController implements Closeable {
 
         requestInProgress = true;
         statusLabel.setText("Connecting...");
-        ClientRequest request = new ClientRequest(MessageType.LOGIN, username, password, null, null);
+        ClientRequest request = new ClientRequest(MessageType.LOGIN, username, password, null, null, null);
         networkExecutor.submit(() -> sendAuthenticationRequest(request));
     }
 

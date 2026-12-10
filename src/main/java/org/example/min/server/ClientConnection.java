@@ -20,6 +20,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import javax.net.ssl.SSLSocket;
 
 final class ClientConnection implements Runnable {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientConnection.class);
@@ -43,14 +44,22 @@ final class ClientConnection implements Runnable {
 
     @Override
     public void run() {
-        try (socket;
-             BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-             BufferedWriter connectionWriter = new BufferedWriter(
-                     new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
-            writer = connectionWriter;
-            String line;
-            while ((line = reader.readLine()) != null) {
-                handle(line);
+        try (socket) {
+            if (!(socket instanceof SSLSocket tlsSocket)) {
+                throw new IOException("TLS is required for client connections");
+            }
+            tlsSocket.setSoTimeout(10_000);
+            tlsSocket.startHandshake();
+            tlsSocket.setSoTimeout(0);
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(tlsSocket.getInputStream(), StandardCharsets.UTF_8));
+                 BufferedWriter connectionWriter = new BufferedWriter(
+                         new OutputStreamWriter(tlsSocket.getOutputStream(), StandardCharsets.UTF_8))) {
+                writer = connectionWriter;
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    handle(line);
+                }
             }
         } catch (IOException exception) {
             LOGGER.error("Socket I/O failed for a client connection", exception);
@@ -97,6 +106,12 @@ final class ClientConnection implements Runnable {
                 response = listUsers();
             } else if (request.type() == MessageType.KICK) {
                 response = kickUser(request);
+            } else if (request.type() == MessageType.UPDATE_ACCOUNT) {
+                response = updateAccount(request);
+            } else if (request.type() == MessageType.CHANGE_PASSWORD) {
+                response = changePassword(request);
+            } else if (request.type() == MessageType.LOGOUT) {
+                response = logout();
             } else {
                 response = ServerResponse.error(ErrorCode.NOT_IMPLEMENTED, "This command is not available yet");
             }
@@ -110,6 +125,9 @@ final class ClientConnection implements Runnable {
 
         if (response != null) {
             send(response);
+            if (response.type() == MessageType.LOGOUT_RESULT) {
+                closeConnection();
+            }
         }
     }
 
@@ -120,15 +138,16 @@ final class ClientConnection implements Runnable {
         AuthenticationResult result;
         try {
             result = request.type() == MessageType.REGISTER
-                    ? authenticationService.register(request.username(), request.password(), request.nickname())
+                    ? authenticationService.register(request.username(), request.password(), request.nickname(),
+                    request.avatar())
                     : authenticationService.login(request.username(), request.password());
         } catch (AuthenticationException exception) {
             ACTION_LOGGER.info("Authentication attempt failed");
             return new ServerResponse(MessageType.AUTH_RESULT, false, null, exception.getMessage(), null,
-                    exception.errorCode());
+                    exception.errorCode(), null);
         }
 
-        var userCount = chatRoom.joinIfAbsent(this, result.login(), result.nickname());
+        var userCount = chatRoom.joinIfAbsent(this, result.login(), result.nickname(), result.avatar());
         if (userCount.isEmpty()) {
             ACTION_LOGGER.info("Rejected duplicate session for {}", result.login());
             return ServerResponse.error(ErrorCode.SESSION_ALREADY_ACTIVE,
@@ -143,7 +162,7 @@ final class ClientConnection implements Runnable {
             ACTION_LOGGER.info("User authenticated: {} as {}", authenticatedLogin, displayNickname);
         }
         return new ServerResponse(MessageType.AUTH_RESULT, true, displayNickname,
-                result.message(), userCount.getAsInt(), null);
+                result.message(), userCount.getAsInt(), null, result.avatar(), isAdministrator());
     }
 
     private ServerResponse sendChatMessage(ClientRequest request) {
@@ -154,7 +173,7 @@ final class ClientConnection implements Runnable {
             return ServerResponse.error(ErrorCode.INVALID_REQUEST, "Message must contain between 1 and 2000 characters");
         }
 
-        chatRoom.broadcastMessage(displayNickname, request.content().strip());
+        chatRoom.broadcastMessage(this, request.content().strip());
         ACTION_LOGGER.info("Chat message sent by {}", displayNickname);
         return null;
     }
@@ -188,6 +207,49 @@ final class ClientConnection implements Runnable {
         }
         ACTION_LOGGER.info("Administrator disconnected {}", nickname);
         return null;
+    }
+
+    private ServerResponse updateAccount(ClientRequest request) throws StorageException {
+        if (authenticatedLogin == null) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Sign in before updating your account");
+        }
+        try {
+            AuthenticationResult result = authenticationService.updateProfile(authenticatedLogin,
+                    request.nickname(), request.avatar());
+            if (!chatRoom.updateParticipantProfile(this, result.nickname(), result.avatar())) {
+                return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Your chat session is no longer active");
+            }
+            displayNickname = result.nickname();
+            ACTION_LOGGER.info("User profile updated: {} as {}", authenticatedLogin, displayNickname);
+            return null;
+        } catch (AuthenticationException exception) {
+            return ServerResponse.error(exception.errorCode(), exception.getMessage());
+        }
+    }
+
+    private ServerResponse changePassword(ClientRequest request) throws StorageException {
+        if (authenticatedLogin == null) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "Sign in before changing your password");
+        }
+        try {
+            authenticationService.changePassword(authenticatedLogin, request.password(), request.content());
+            ACTION_LOGGER.info("Password changed for {}", authenticatedLogin);
+            return ServerResponse.passwordChanged();
+        } catch (AuthenticationException exception) {
+            return ServerResponse.error(exception.errorCode(), exception.getMessage());
+        }
+    }
+
+    private ServerResponse logout() {
+        if (authenticatedLogin == null) {
+            return ServerResponse.error(ErrorCode.NOT_AUTHENTICATED, "You are not signed in");
+        }
+        String login = authenticatedLogin;
+        chatRoom.leave(this);
+        ACTION_LOGGER.info("User signed out: {}", login);
+        authenticatedLogin = null;
+        displayNickname = null;
+        return ServerResponse.logoutResult();
     }
 
     private boolean isAdministrator() {

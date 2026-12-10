@@ -1,6 +1,7 @@
 module org.example.min {
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.desktop;
     requires tools.jackson.databind;
     requires java.sql;
     requires org.xerial.sqlitejdbc;
@@ -13,6 +14,7 @@ module org.example.min {
     exports org.example.min.client.ui;
     exports org.example.min.client.net;
     exports org.example.min.common.protocol;
+    exports org.example.min.common.validation;
     exports org.example.min.server;
     exports org.example.min.server.exception;
 }

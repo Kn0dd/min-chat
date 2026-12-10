@@ -4,9 +4,13 @@ services:
     restart: unless-stopped
     ports:
       - "60000:5050"
+    environment:
+      SERVER_TLS_KEYSTORE: /run/secrets/server.p12
+      SERVER_TLS_KEYSTORE_PASSWORD: ${SERVER_TLS_KEYSTORE_PASSWORD:?Set SERVER_TLS_KEYSTORE_PASSWORD}
     volumes:
       - chat-data:/app/data
       - chat-logs:/app/logs
+      - ./certs/server.p12:/run/secrets/server.p12:ro
 
 volumes:
   chat-data:

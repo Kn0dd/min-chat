@@ -5,6 +5,7 @@ public record ClientRequest(
         String username,
         String password,
         String content,
-        String nickname
+        String nickname,
+        String avatar
 ) {
 }

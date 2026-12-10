@@ -12,5 +12,11 @@ public enum MessageType {
     LIST_USERS,
     USER_LIST,
     KICK,
+    UPDATE_ACCOUNT,
+    ACCOUNT_UPDATED,
+    CHANGE_PASSWORD,
+    PASSWORD_CHANGED,
+    LOGOUT,
+    LOGOUT_RESULT,
     ERROR
 }

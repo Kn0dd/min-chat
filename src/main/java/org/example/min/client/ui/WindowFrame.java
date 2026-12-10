@@ -7,6 +7,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -26,13 +28,20 @@ final class WindowFrame {
         this.stage = stage;
         stage.initStyle(StageStyle.UNDECORATED);
 
+        Image logo = new Image(ChatClientApplication.class.getResource("icon.png").toExternalForm());
+        stage.getIcons().add(logo);
+        ImageView logoView = new ImageView(logo);
+        logoView.setFitWidth(20);
+        logoView.setFitHeight(20);
+        logoView.setPreserveRatio(true);
+
         titleLabel.getStyleClass().add("title-bar-label");
         titleLabel.textProperty().bind(stage.titleProperty());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox titleBar = new HBox(8, titleLabel, spacer, windowButton("—", this::minimize),
+        HBox titleBar = new HBox(8, logoView, titleLabel, spacer, windowButton("—", this::minimize),
                 windowButton("□", this::toggleMaximized), closeButton());
         titleBar.getStyleClass().add("title-bar");
         titleBar.setAlignment(Pos.CENTER_LEFT);

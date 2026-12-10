@@ -18,11 +18,11 @@ final class ChatRoom {
     private final Map<ClientConnection, Participant> participants = new LinkedHashMap<>();
     private final Set<String> onlineLogins = new HashSet<>();
 
-    synchronized OptionalInt joinIfAbsent(ClientConnection participant, String login, String nickname) {
+    synchronized OptionalInt joinIfAbsent(ClientConnection participant, String login, String nickname, String avatar) {
         if (!onlineLogins.add(login)) {
             return OptionalInt.empty();
         }
-        participants.put(participant, new Participant(login, nickname));
+        participants.put(participant, new Participant(login, nickname, avatar));
         broadcastUserCount(participant);
         return OptionalInt.of(participants.size());
     }
@@ -37,6 +37,19 @@ final class ChatRoom {
 
     synchronized List<String> nicknames() {
         return participants.values().stream().map(Participant::nickname).toList();
+    }
+
+    synchronized boolean updateParticipantProfile(ClientConnection participant, String nickname, String avatar) {
+        Participant current = participants.get(participant);
+        if (current == null) {
+            return false;
+        }
+        participants.put(participant, new Participant(current.login(), nickname, avatar));
+        ServerResponse response = ServerResponse.accountUpdated(current.nickname(), nickname, avatar);
+        for (ClientConnection connection : List.copyOf(participants.keySet())) {
+            sendOrDisconnect(connection, response);
+        }
+        return true;
     }
 
     synchronized boolean disconnectByNickname(String nickname) {
@@ -64,8 +77,12 @@ final class ChatRoom {
         return true;
     }
 
-    synchronized void broadcastMessage(String username, String content) {
-        ServerResponse response = ServerResponse.chatMessage(username, content);
+    synchronized void broadcastMessage(ClientConnection sender, String content) {
+        Participant senderInfo = participants.get(sender);
+        if (senderInfo == null) {
+            return;
+        }
+        ServerResponse response = ServerResponse.chatMessage(senderInfo.nickname(), content, senderInfo.avatar());
         for (ClientConnection participant : List.copyOf(participants.keySet())) {
             sendOrDisconnect(participant, response);
         }
@@ -79,7 +96,7 @@ final class ChatRoom {
         onlineLogins.clear();
     }
 
-    private record Participant(String login, String nickname) {
+    private record Participant(String login, String nickname, String avatar) {
     }
 
     private void broadcastUserCount(ClientConnection excludedParticipant) {

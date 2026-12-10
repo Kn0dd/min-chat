@@ -3,6 +3,7 @@ package org.example.min.client.net;
 import org.example.min.common.protocol.ClientRequest;
 import org.example.min.common.protocol.ErrorCode;
 import org.example.min.common.protocol.ServerResponse;
+import org.example.min.common.security.TlsContextFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
@@ -19,6 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
 
 public final class TcpChatClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(TcpChatClient.class);
@@ -26,6 +29,7 @@ public final class TcpChatClient {
 
     private final String host;
     private final int port;
+    private final SSLContext tlsContext;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final ExecutorService readerExecutor = Executors.newSingleThreadExecutor();
     private Socket socket;
@@ -34,9 +38,10 @@ public final class TcpChatClient {
     private volatile Consumer<ServerResponse> responseHandler;
     private volatile boolean closed;
 
-    public TcpChatClient(String host, int port) {
+    public TcpChatClient(String host, int port, SSLContext tlsContext) {
         this.host = host;
         this.port = port;
+        this.tlsContext = tlsContext;
     }
 
     public synchronized void connect() throws IOException {
@@ -47,18 +52,28 @@ public final class TcpChatClient {
             return;
         }
 
-        Socket connection = new Socket();
+        Socket transport = new Socket();
+        SSLSocket connection = null;
         try {
-            connection.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MILLIS);
+            transport.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MILLIS);
+            connection = (SSLSocket) tlsContext.getSocketFactory().createSocket(transport, host, port, true);
+            TlsContextFactory.configureClientSocket(connection);
+            connection.setSoTimeout(CONNECT_TIMEOUT_MILLIS);
+            connection.startHandshake();
+            connection.setSoTimeout(0);
             socket = connection;
             reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
             writer = new BufferedWriter(new OutputStreamWriter(connection.getOutputStream(), StandardCharsets.UTF_8));
             readerExecutor.submit(this::readResponses);
         } catch (IOException exception) {
             try {
-                connection.close();
+                if (connection != null) {
+                    connection.close();
+                } else {
+                    transport.close();
+                }
             } catch (IOException ignored) {
-                // The socket could not be established.
+                // The connection could not be established.
             }
             closeConnection();
             throw new ConnectionException("Could not connect to chat server", exception);

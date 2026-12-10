@@ -5,13 +5,22 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.shape.Circle;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.example.min.client.net.TcpChatClient;
+import org.example.min.common.protocol.AvatarData;
 import org.example.min.common.protocol.ClientRequest;
 import org.example.min.common.protocol.MessageType;
 import org.example.min.common.protocol.ServerResponse;
+import org.example.min.common.validation.PasswordPolicy;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.util.Base64;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -35,7 +44,27 @@ public final class RegisterController {
     private PasswordField passwordField;
 
     @FXML
+    private ImageView avatarPreview;
+
+    @FXML
     private Label statusLabel;
+
+    private String avatar;
+
+    @FXML
+    private void initialize() {
+        avatarPreview.setClip(new Circle(48, 48, 48));
+        try (var input = RegisterController.class.getResourceAsStream("Logo.jpg")) {
+            if (input == null) {
+                throw new IOException("Default avatar not found");
+            }
+            byte[] imageBytes = input.readAllBytes();
+            avatar = AvatarData.normalize(Base64.getEncoder().encodeToString(imageBytes));
+            avatarPreview.setImage(new Image(new ByteArrayInputStream(imageBytes), 96, 96, true, true));
+        } catch (IOException | IllegalArgumentException exception) {
+            statusLabel.setText("Could not load default avatar");
+        }
+    }
 
     void setClient(TcpChatClient client) {
         this.client = client;
@@ -73,11 +102,40 @@ public final class RegisterController {
             statusLabel.setText("Enter a nickname, login and password");
             return;
         }
+        String passwordError = PasswordPolicy.validationError(password);
+        if (passwordError != null) {
+            statusLabel.setText(passwordError);
+            return;
+        }
 
         requestInProgress = true;
         statusLabel.setText("Creating account...");
-        ClientRequest request = new ClientRequest(MessageType.REGISTER, login, password, null, nickname);
+        ClientRequest request = new ClientRequest(MessageType.REGISTER, login, password, null, nickname, avatar);
         networkExecutor.submit(() -> sendRegistrationRequest(request));
+    }
+
+    @FXML
+    private void onChooseAvatar() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Choose an avatar");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "Image files", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("All files", "*.*"));
+        File file = fileChooser.showOpenDialog(stage);
+        if (file == null) {
+            return;
+        }
+
+        try {
+            AvatarCropDialog.show(file, stage).ifPresent(selectedAvatar -> {
+                avatar = selectedAvatar;
+                avatarPreview.setImage(new Image(new ByteArrayInputStream(Base64.getDecoder().decode(selectedAvatar)),
+                        96, 96, true, true));
+                statusLabel.setText("");
+            });
+        } catch (IllegalArgumentException exception) {
+            statusLabel.setText("Choose a supported image file");
+        }
     }
 
     @FXML
