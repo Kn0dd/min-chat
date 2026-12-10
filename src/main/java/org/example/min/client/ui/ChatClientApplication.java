@@ -6,11 +6,8 @@ import javafx.scene.Parent;
 import javafx.stage.Stage;
 import org.example.min.client.net.TcpChatClient;
 import org.example.min.common.protocol.ServerResponse;
-import org.example.min.common.security.TlsContextFactory;
 
 import java.io.IOException;
-import java.nio.file.Path;
-import javax.net.ssl.SSLContext;
 
 public final class ChatClientApplication extends Application {
     private LoginController loginController;
@@ -20,7 +17,6 @@ public final class ChatClientApplication extends Application {
     private Parent loginRoot;
     private Parent chatRoot;
     private WindowFrame windowFrame;
-    private SSLContext tlsContext;
     private String host;
     private int port;
 
@@ -29,8 +25,7 @@ public final class ChatClientApplication extends Application {
         this.stage = stage;
         host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "localhost");
         port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "5050"));
-        tlsContext = loadTlsContext();
-        client = new TcpChatClient(host, port, tlsContext);
+        client = new TcpChatClient(host, port);
         FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("login-view.fxml"));
         loginRoot = loader.load();
         loginController = loader.getController();
@@ -60,7 +55,7 @@ public final class ChatClientApplication extends Application {
         if (client != null) {
             client.close();
         }
-        client = new TcpChatClient(host, port, tlsContext);
+        client = new TcpChatClient(host, port);
         loginController.setClient(client);
         stage.setTitle("MIN Chat - Sign in");
         windowFrame.showContent(loginRoot, 420, 300);
@@ -77,14 +72,5 @@ public final class ChatClientApplication extends Application {
         if (client != null) {
             client.close();
         }
-    }
-
-    private static SSLContext loadTlsContext() throws IOException {
-        String trustStoreValue = System.getenv("CLIENT_TLS_TRUSTSTORE");
-        String trustStorePassword = System.getenv("CLIENT_TLS_TRUSTSTORE_PASSWORD");
-        Path trustStorePath = trustStoreValue == null || trustStoreValue.isBlank()
-                ? null : Path.of(trustStoreValue.trim());
-        char[] password = trustStorePassword == null ? null : trustStorePassword.toCharArray();
-        return TlsContextFactory.createClientContext(trustStorePath, password);
     }
 }

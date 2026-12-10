@@ -20,7 +20,6 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import javax.net.ssl.SSLSocket;
 
 final class ClientConnection implements Runnable {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientConnection.class);
@@ -45,16 +44,10 @@ final class ClientConnection implements Runnable {
     @Override
     public void run() {
         try (socket) {
-            if (!(socket instanceof SSLSocket tlsSocket)) {
-                throw new IOException("TLS is required for client connections");
-            }
-            tlsSocket.setSoTimeout(10_000);
-            tlsSocket.startHandshake();
-            tlsSocket.setSoTimeout(0);
             try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(tlsSocket.getInputStream(), StandardCharsets.UTF_8));
+                    new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                  BufferedWriter connectionWriter = new BufferedWriter(
-                         new OutputStreamWriter(tlsSocket.getOutputStream(), StandardCharsets.UTF_8))) {
+                         new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
                 writer = connectionWriter;
                 String line;
                 while ((line = reader.readLine()) != null) {

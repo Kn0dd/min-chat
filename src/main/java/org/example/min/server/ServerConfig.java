@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Properties;
 
-public record ServerConfig(int port, Path databasePath, Path tlsKeyStorePath, String tlsKeyStorePassword) {
+public record ServerConfig(int port, Path databasePath) {
     private static final String CONFIG_RESOURCE = "/application.properties";
 
     public static ServerConfig load() throws IOException {
@@ -34,16 +34,7 @@ public record ServerConfig(int port, Path databasePath, Path tlsKeyStorePath, St
             throw new IOException("server.database.path must not be empty");
         }
 
-        String keyStorePath = configuredValue(properties, "server.tls.key-store", "SERVER_TLS_KEYSTORE", "").trim();
-        if (keyStorePath.isEmpty()) {
-            throw new IOException("SERVER_TLS_KEYSTORE must point to a PKCS12 TLS keystore");
-        }
-        String keyStorePassword = configuredValue(properties, "server.tls.key-store-password",
-                "SERVER_TLS_KEYSTORE_PASSWORD", "");
-        if (keyStorePassword.isEmpty()) {
-            throw new IOException("SERVER_TLS_KEYSTORE_PASSWORD must be set");
-        }
-        return new ServerConfig(port, Path.of(databasePath), Path.of(keyStorePath), keyStorePassword);
+        return new ServerConfig(port, Path.of(databasePath));
     }
 
     private static String configuredValue(Properties properties, String propertyName, String environmentName,
