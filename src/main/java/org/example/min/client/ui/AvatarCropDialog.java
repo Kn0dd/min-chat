@@ -2,21 +2,22 @@ package org.example.min.client.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.io.File;
@@ -95,32 +96,46 @@ final class AvatarCropDialog {
             event.consume();
         });
 
-        VBox content = new VBox(10, new Label("Drag the square to choose an area; use the slider to resize it."),
-                preview, cropSizeSlider);
-        content.setPadding(new Insets(12));
+        Label instructions = new Label("Drag the square to choose an area; use the slider to resize it.");
+        instructions.setWrapText(true);
+        instructions.setMaxWidth(Math.max(imageWidth, 228));
+        VBox content = new VBox(14, instructions, preview, cropSizeSlider);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(24));
+        content.getStyleClass().add("screen");
         cropSizeSlider.setPrefWidth(imageWidth);
 
-        ButtonType useCrop = new ButtonType("Use crop", ButtonBar.ButtonData.OK_DONE);
-        Dialog<String> dialog = new Dialog<>();
-        dialog.setTitle("Crop avatar");
-        dialog.initOwner(owner);
-        dialog.setResizable(false);
-        dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().getButtonTypes().addAll(useCrop, ButtonType.CANCEL);
-        Node useButton = dialog.getDialogPane().lookupButton(useCrop);
-        useButton.setStyle("-fx-cursor: hand;");
-        dialog.setResultConverter(button -> {
-            if (button != useCrop) {
-                return null;
-            }
+        Stage stage = new Stage();
+        WindowFrame windowFrame = new WindowFrame(stage);
+        stage.initOwner(owner);
+        stage.initModality(Modality.WINDOW_MODAL);
+        stage.setTitle("MIN Chat - Crop avatar");
+
+        String[] result = new String[1];
+        Button useCropButton = new Button("Use crop");
+        useCropButton.getStyleClass().add("action-button");
+        useCropButton.setDefaultButton(true);
+        useCropButton.setOnAction(event -> {
             PixelReader pixelReader = image.getPixelReader();
             int[] pixels = new int[imageWidth * imageHeight];
             pixelReader.getPixels(0, 0, imageWidth, imageHeight,
                     PixelFormat.getIntArgbInstance(), pixels, 0, imageWidth);
-            return AvatarImageCropper.encode(pixels, imageWidth, imageHeight,
+            result[0] = AvatarImageCropper.encode(pixels, imageWidth, imageHeight,
                     cropArea.getX(), cropArea.getY(), cropArea.getWidth());
+            stage.close();
         });
-        return dialog.showAndWait();
+        Button cancelButton = new Button("Cancel");
+        cancelButton.getStyleClass().add("action-button");
+        cancelButton.setCancelButton(true);
+        cancelButton.setOnAction(event -> stage.close());
+        HBox buttons = new HBox(12, useCropButton, cancelButton);
+        buttons.setAlignment(Pos.CENTER);
+        content.getChildren().add(buttons);
+
+        double contentWidth = Math.max(imageWidth, 228);
+        stage.setScene(windowFrame.createScene(content, contentWidth + 48, imageHeight + 230));
+        stage.showAndWait();
+        return Optional.ofNullable(result[0]);
     }
 
     private static double clamp(double value, double minimum, double maximum) {

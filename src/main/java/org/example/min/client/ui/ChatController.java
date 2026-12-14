@@ -63,9 +63,6 @@ public final class ChatController implements Closeable {
     private boolean logoutPending;
 
     @FXML
-    private HBox chatHeader;
-
-    @FXML
     private Button currentUserButton;
 
     @FXML
@@ -89,8 +86,6 @@ public final class ChatController implements Closeable {
     @FXML
     private void initialize() {
         currentUserAvatarView.setClip(new Circle(14, 14, 14));
-        participantCountLabel.setMinWidth(0);
-        participantCountLabel.prefWidthProperty().bind(chatHeader.widthProperty().multiply(0.25));
     }
 
     void start(TcpChatClient client, ServerResponse authenticationResponse) {

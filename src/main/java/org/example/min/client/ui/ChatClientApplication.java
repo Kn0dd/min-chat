@@ -23,8 +23,8 @@ public final class ChatClientApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
-        host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "localhost");
-        port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "5050"));
+        host = System.getenv().getOrDefault("CLIENT_SERVER_HOST", "177.202.91.9");
+        port = Integer.parseInt(System.getenv().getOrDefault("CLIENT_SERVER_PORT", "60000"));
         client = new TcpChatClient(host, port);
         FXMLLoader loader = new FXMLLoader(ChatClientApplication.class.getResource("login-view.fxml"));
         loginRoot = loader.load();

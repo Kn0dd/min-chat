@@ -15,7 +15,7 @@
     <padding>
         <Insets bottom="16.0" left="16.0" right="16.0" top="16.0"/>
     </padding>
-    <HBox fx:id="chatHeader" alignment="CENTER_LEFT" styleClass="chat-header">
+    <HBox alignment="CENTER_LEFT" styleClass="chat-header">
         <Label fx:id="participantCountLabel" styleClass="chat-header-label connected-users-count"
                text="Connected users: 0"/>
         <Region HBox.hgrow="ALWAYS"/>
