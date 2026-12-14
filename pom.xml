@@ -6,7 +6,7 @@
 
     <groupId>org.example.min</groupId>
     <artifactId>min-chat</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.1-SNAPSHOT</version>
     <name>MIN Chat</name>
     <description>A desktop chat application with a JavaFX client and TCP server.</description>
 
@@ -96,12 +96,6 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>org.example.min/org.example.min.client.ui.ChatClientApplication</mainClass>
-                            <launcher>min-chat</launcher>
-                            <jlinkZipName>min-chat</jlinkZipName>
-                            <jlinkImageName>min-chat</jlinkImageName>
-                            <noManPages>true</noManPages>
-                            <stripDebug>true</stripDebug>
-                            <noHeaderFiles>true</noHeaderFiles>
                         </configuration>
                     </execution>
                 </executions>

@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 final class ClientConnection implements Runnable {
@@ -28,22 +29,25 @@ final class ClientConnection implements Runnable {
     private final ObjectMapper objectMapper;
     private final AuthenticationService authenticationService;
     private final ChatRoom chatRoom;
+    private final int readTimeoutMillis;
     private final Object writeLock = new Object();
     private BufferedWriter writer;
     private String authenticatedLogin;
     private String displayNickname;
 
     ClientConnection(Socket socket, ObjectMapper objectMapper, AuthenticationService authenticationService,
-                     ChatRoom chatRoom) {
+                     ChatRoom chatRoom, int readTimeoutMillis) {
         this.socket = socket;
         this.objectMapper = objectMapper;
         this.authenticationService = authenticationService;
         this.chatRoom = chatRoom;
+        this.readTimeoutMillis = readTimeoutMillis;
     }
 
     @Override
     public void run() {
         try (socket) {
+            socket.setSoTimeout(readTimeoutMillis);
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                  BufferedWriter connectionWriter = new BufferedWriter(
@@ -54,6 +58,8 @@ final class ClientConnection implements Runnable {
                     handle(line);
                 }
             }
+        } catch (SocketTimeoutException ignored) {
+            // The client did not send a heartbeat before the read timeout.
         } catch (IOException exception) {
             LOGGER.error("Socket I/O failed for a client connection", exception);
         } finally {
