@@ -4,11 +4,17 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $projectRoot
 
+[xml]$pom = Get-Content -LiteralPath (Join-Path $projectRoot 'pom.xml')
+$jarName = "$($pom.project.artifactId)-$($pom.project.version).jar"
+$appVersion = $pom.project.version -replace '-.*$', ''
+
 $inputDirectory = Join-Path $projectRoot 'target\installer-input'
 $installerDirectory = Join-Path $projectRoot 'target\installer-icon'
 $sourceImagePath = Join-Path $projectRoot 'src\main\resources\org\example\min\client\ui\icon.png'
 $iconPath = Join-Path $projectRoot 'target\installer-icon.ico'
-$jarPath = Join-Path $projectRoot 'target\min-chat-0.1.1-SNAPSHOT.jar'
+$jarPath = Join-Path $projectRoot "target\$jarName"
+
+if (Test-Path -LiteralPath $inputDirectory) { Remove-Item -LiteralPath $inputDirectory -Recurse -Force }
 
 $mavenArguments = @(
     'package'
@@ -69,11 +75,11 @@ if ((Test-Path (Join-Path $wixDirectory 'candle.exe')) -and (Test-Path (Join-Pat
 $jpackageArguments = @(
     '--type', 'exe',
     '--name', 'MIN Chat',
-    '--app-version', '0.1.1',
+    '--app-version', $appVersion,
     '--vendor', 'MIN Chat',
     '--input', $inputDirectory,
     '--dest', $installerDirectory,
-    '--main-jar', 'min-chat-0.1.1-SNAPSHOT.jar',
+    '--main-jar', $jarName,
     '--main-class', 'org.example.min.client.ui.ChatClientLauncher',
     '--icon', $iconPath,
     '--win-shortcut',
@@ -85,4 +91,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "jpackage failed with exit code $LASTEXITCODE."
 }
 
-Write-Output "Installer created: $(Join-Path $installerDirectory 'MIN Chat-0.1.1.exe')"
+Write-Output "Installer created: $(Join-Path $installerDirectory "MIN Chat-$appVersion.exe")"

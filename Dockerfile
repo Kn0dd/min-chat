@@ -1,4 +1,4 @@
-FROM maven:3.10.2-eclipse-temurin-25 AS build
+FROM maven:3-eclipse-temurin-25 AS build
 
 WORKDIR /workspace
 
@@ -6,8 +6,8 @@ COPY pom.xml ./
 RUN mvn -B dependency:go-offline
 
 COPY src ./src
-RUN mvn -B package -DskipTests \
-    org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+RUN mvn -B -o package -DskipTests \
+    dependency:copy-dependencies \
     -DincludeScope=runtime \
     -DexcludeGroupIds=org.openjfx \
     -DoutputDirectory=target/dependency
